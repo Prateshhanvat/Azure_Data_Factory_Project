@@ -1,0 +1,16 @@
+{
+	"name": "UnileverMDM-datafactory",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "eastus",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "98782d12-9059-4778-ac08-a65aa0af3f78",
+		"tenantId": "acf5da51-6edf-43e1-839c-05078d8e83db"
+	}
+}
