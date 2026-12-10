@@ -1,0 +1,30 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "UnileverMDM-datafactory"
+		},
+		"AzureDataLakeStorageLinkedService_accountKey": {
+			"value": ""
+		},
+		"AzureDataLakeStoragePratesh_accountKey": {
+			"value": ""
+		},
+		"NB_BronzeToSilver_accessToken": {
+			"value": ""
+		},
+		"AzureDataLakeStorageLinkedService_properties_typeProperties_url": {
+			"value": "https://azuredeprateshstorage.dfs.core.windows.net/"
+		},
+		"AzureDataLakeStoragePratesh_properties_typeProperties_url": {
+			"value": "https://azuredeprateshstorage.dfs.core.windows.net/"
+		},
+		"LS_REST_API_properties_typeProperties_url": {
+			"value": "https://www.searchapi.io/api/v1"
+		},
+		"NB_BronzeToSilver_properties_typeProperties_existingClusterId": {
+			"value": "0808-134529-gjvc6gf6"
+		}
+	}
+}
