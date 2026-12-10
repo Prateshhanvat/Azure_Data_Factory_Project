@@ -183,10 +183,6 @@
 										},
 										"userProperties": [],
 										"typeProperties": {
-											"pipeline": {
-												"referenceName": "PL_LogError",
-												"type": "PipelineReference"
-											},
 											"waitOnCompletion": true
 										}
 									}
@@ -273,6 +269,8 @@
 									{
 										"name": "Delete the file from raw",
 										"type": "Delete",
+										"state": "Inactive",
+										"onInactiveMarkAs": "Succeeded",
 										"dependsOn": [
 											{
 												"activity": "Copy csv file",
