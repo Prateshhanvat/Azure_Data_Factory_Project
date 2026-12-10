@@ -166,51 +166,6 @@
 												}
 											}
 										]
-									},
-									{
-										"name": "Delete the file from raw",
-										"type": "Delete",
-										"state": "Inactive",
-										"onInactiveMarkAs": "Succeeded",
-										"dependsOn": [
-											{
-												"activity": "Copy csv file",
-												"dependencyConditions": [
-													"Succeeded"
-												]
-											}
-										],
-										"policy": {
-											"timeout": "0.12:00:00",
-											"retry": 0,
-											"retryIntervalInSeconds": 30,
-											"secureOutput": false,
-											"secureInput": false
-										},
-										"userProperties": [],
-										"typeProperties": {
-											"dataset": {
-												"referenceName": "MDMRawDataDelete",
-												"type": "DatasetReference",
-												"parameters": {
-													"filepath": "@activity('Get Metadata Files').output.childItems[0].name",
-													"folderpath": "@item().name"
-												}
-											},
-											"logStorageSettings": {
-												"linkedServiceName": {
-													"referenceName": "AzureDataLakeStoragePratesh",
-													"type": "LinkedServiceReference"
-												},
-												"path": "logs/ingestion"
-											},
-											"enableLogging": true,
-											"storeSettings": {
-												"type": "AzureBlobFSReadSettings",
-												"recursive": true,
-												"enablePartitionDiscovery": false
-											}
-										}
 									}
 								]
 							}
