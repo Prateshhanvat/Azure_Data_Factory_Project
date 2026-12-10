@@ -148,17 +148,11 @@
 										},
 										"inputs": [
 											{
-												"referenceName": "lannding_csv_file",
+												"referenceName": "lannding_csv_file_Updated",
 												"type": "DatasetReference",
 												"parameters": {
-													"filepath": {
-														"value": "@activity('Get Metadata Files').output.childItems[0].name",
-														"type": "Expression"
-													},
-													"folderpath": {
-														"value": "@item().name",
-														"type": "Expression"
-													}
+													"filepath": "@activity('Get Metadata Files').output.childItems[0].name",
+													"folderpath": "@item().name"
 												}
 											}
 										],
