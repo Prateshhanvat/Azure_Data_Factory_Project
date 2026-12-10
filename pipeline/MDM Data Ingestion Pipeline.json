@@ -64,13 +64,10 @@
 							"userProperties": [],
 							"typeProperties": {
 								"dataset": {
-									"referenceName": "MDMcsvfolder",
+									"referenceName": "MDMcsvfolder_Updated",
 									"type": "DatasetReference",
 									"parameters": {
-										"filename": {
-											"value": "@item().name",
-											"type": "Expression"
-										}
+										"filename": "@item().name"
 									}
 								},
 								"fieldList": [
