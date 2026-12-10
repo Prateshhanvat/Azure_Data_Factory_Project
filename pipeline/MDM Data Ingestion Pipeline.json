@@ -16,7 +16,7 @@
 				"userProperties": [],
 				"typeProperties": {
 					"dataset": {
-						"referenceName": "MDM_RawData",
+						"referenceName": "MDM_RawData_Updated",
 						"type": "DatasetReference"
 					},
 					"fieldList": [
