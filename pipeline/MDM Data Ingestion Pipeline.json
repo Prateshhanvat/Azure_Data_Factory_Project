@@ -24,6 +24,7 @@
 					],
 					"storeSettings": {
 						"type": "AzureBlobFSReadSettings",
+						"recursive": true,
 						"enablePartitionDiscovery": false
 					},
 					"formatSettings": {
@@ -97,7 +98,7 @@
 							"userProperties": [],
 							"typeProperties": {
 								"expression": {
-									"value": "@greater(length(activity('Get Metadata Files').output.childItems),0)",
+									"value": "@and(\n    greater(length(activity('Get Metadata Files').output.childItems), 0),\n    contains(string(activity('Get Metadata Files').output.childItems), '\"type\":\"File\"')\n)",
 									"type": "Expression"
 								},
 								"ifTrueActivities": [
