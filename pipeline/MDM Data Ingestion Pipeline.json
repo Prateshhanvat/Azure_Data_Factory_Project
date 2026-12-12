@@ -93,7 +93,7 @@
 							"type": "Filter",
 							"dependsOn": [
 								{
-									"activity": "Set variable1",
+									"activity": "Set CurrentDate variable",
 									"dependencyConditions": [
 										"Succeeded"
 									]
@@ -106,7 +106,7 @@
 									"type": "Expression"
 								},
 								"condition": {
-									"value": "@contains(\n    item().name,\n    if(\n        empty(pipeline().parameters.CustomDate),\n        variables('CurrentTime'),\n        pipeline().parameters.CustomDate\n    )\n)",
+									"value": "@contains(\n    item().name,\n    if(\n        empty(pipeline().parameters.CustomDate),\n        variables('CurrentDate'),\n        pipeline().parameters.CustomDate\n    )\n)",
 									"type": "Expression"
 								}
 							}
@@ -114,8 +114,6 @@
 						{
 							"name": "Get Metadata File Size",
 							"type": "GetMetadata",
-							"state": "Inactive",
-							"onInactiveMarkAs": "Succeeded",
 							"dependsOn": [
 								{
 									"activity": "Filter CSV File",
@@ -138,7 +136,7 @@
 									"type": "DatasetReference",
 									"parameters": {
 										"filename": {
-											"value": "@item().name",
+											"value": "@activity('Filter CSV File').output.Value[0].name",
 											"type": "Expression"
 										},
 										"foldername": {
@@ -162,8 +160,6 @@
 						{
 							"name": "If Condition for file check",
 							"type": "IfCondition",
-							"state": "Inactive",
-							"onInactiveMarkAs": "Succeeded",
 							"dependsOn": [
 								{
 									"activity": "Get Metadata File Size",
@@ -175,15 +171,13 @@
 							"userProperties": [],
 							"typeProperties": {
 								"expression": {
-									"value": "@and(\n    and(\n        greater(length(activity('Get Metadata Files').output.childItems),0),\n        equals(activity('Get Metadata Files').output.childItems[0].type,'File')\n    ),\n    greater(activity('Get Metadata File Size').output.size,0)\n)",
+									"value": "@and(\n    and(\n        greater(length(activity('Filter CSV File').output.Value),0),\n        equals(activity('Filter CSV File').output.Value[0].type,'File')\n    ),\n    greater(activity('Get Metadata File Size').output.size,0)\n)",
 									"type": "Expression"
 								},
 								"ifTrueActivities": [
 									{
 										"name": "Copy csv file",
 										"type": "Copy",
-										"state": "Inactive",
-										"onInactiveMarkAs": "Succeeded",
 										"dependsOn": [],
 										"policy": {
 											"timeout": "0.12:00:00",
@@ -231,7 +225,10 @@
 												"referenceName": "lannding_csv_file_Updated",
 												"type": "DatasetReference",
 												"parameters": {
-													"filepath": "@activity('Get Metadata Files').output.childItems[0].name",
+													"filepath": {
+														"value": "@activity('Filter CSV File').output.Value[0].name",
+														"type": "Expression"
+													},
 													"folderpath": "@item().name"
 												}
 											}
@@ -241,7 +238,10 @@
 												"referenceName": "bronze_csv_file_Updated",
 												"type": "DatasetReference",
 												"parameters": {
-													"filepath": "@activity('Get Metadata Files').output.childItems[0].name",
+													"filepath": {
+														"value": "@activity('Filter CSV File').output.Value[0].name",
+														"type": "Expression"
+													},
 													"folderpath": "@item().name"
 												}
 											}
@@ -251,7 +251,7 @@
 							}
 						},
 						{
-							"name": "Set variable1",
+							"name": "Set CurrentDate variable",
 							"type": "SetVariable",
 							"dependsOn": [
 								{
@@ -267,7 +267,7 @@
 							},
 							"userProperties": [],
 							"typeProperties": {
-								"variableName": "CurrentTime",
+								"variableName": "CurrentDate",
 								"value": {
 									"value": "@formatDateTime(utcNow(),'yyyyMMdd')",
 									"type": "Expression"
@@ -296,7 +296,7 @@
 			"PipelineName": {
 				"type": "String"
 			},
-			"CurrentTime": {
+			"CurrentDate": {
 				"type": "String"
 			}
 		},
