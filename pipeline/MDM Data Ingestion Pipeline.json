@@ -93,7 +93,7 @@
 							"type": "IfCondition",
 							"dependsOn": [
 								{
-									"activity": "Get Metadata Files",
+									"activity": "Get Metadata File Size",
 									"dependencyConditions": [
 										"Succeeded"
 									]
@@ -102,21 +102,14 @@
 							"userProperties": [],
 							"typeProperties": {
 								"expression": {
-									"value": "@and(\n    greater(length(activity('Get Metadata Files').output.childItems), 0),\n    contains(string(activity('Get Metadata Files').output.childItems), '\"type\":\"File\"')\n)",
+									"value": "@and(\n    and(\n        greater(length(activity('Get Metadata Files').output.childItems),0),\n        equals(activity('Get Metadata Files').output.childItems[0].type,'File')\n    ),\n    greater(activity('Get Metadata File Size').output.size,0)\n)",
 									"type": "Expression"
 								},
 								"ifTrueActivities": [
 									{
 										"name": "Copy csv file",
 										"type": "Copy",
-										"dependsOn": [
-											{
-												"activity": "Get Metadata File Size",
-												"dependencyConditions": [
-													"Succeeded"
-												]
-											}
-										],
+										"dependsOn": [],
 										"policy": {
 											"timeout": "0.12:00:00",
 											"retry": 0,
@@ -153,7 +146,7 @@
 												"type": "TabularTranslator",
 												"typeConversion": true,
 												"typeConversionSettings": {
-													"allowDataTruncation": true,
+													"allowDataTruncation": false,
 													"treatBooleanAsNumber": false
 												}
 											}
@@ -178,41 +171,51 @@
 												}
 											}
 										]
-									},
-									{
-										"name": "Get Metadata File Size",
-										"type": "GetMetadata",
-										"dependsOn": [],
-										"policy": {
-											"timeout": "0.12:00:00",
-											"retry": 0,
-											"retryIntervalInSeconds": 30,
-											"secureOutput": false,
-											"secureInput": false
-										},
-										"userProperties": [],
-										"typeProperties": {
-											"dataset": {
-												"referenceName": "filesizedataset",
-												"type": "DatasetReference",
-												"parameters": {
-													"filename": "@activity('Get Metadata Files').output.childItems[0].name",
-													"foldername": "@item().name"
-												}
-											},
-											"fieldList": [
-												"childItems"
-											],
-											"storeSettings": {
-												"type": "AzureBlobFSReadSettings",
-												"enablePartitionDiscovery": false
-											},
-											"formatSettings": {
-												"type": "DelimitedTextReadSettings"
-											}
-										}
 									}
 								]
+							}
+						},
+						{
+							"name": "Get Metadata File Size",
+							"type": "GetMetadata",
+							"dependsOn": [
+								{
+									"activity": "Get Metadata Files",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"dataset": {
+									"referenceName": "filesizedataset",
+									"type": "DatasetReference",
+									"parameters": {
+										"filename": "@activity('Get Metadata Files').output.childItems[0].name",
+										"foldername": {
+											"value": "@activity('Get Metadata Files').output.itemName",
+											"type": "Expression"
+										}
+									}
+								},
+								"fieldList": [
+									"size"
+								],
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"enablePartitionDiscovery": false
+								},
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings"
+								}
 							}
 						}
 					]
