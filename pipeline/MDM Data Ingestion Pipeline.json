@@ -200,7 +200,9 @@
 													"foldername": "@item().name"
 												}
 											},
-											"fieldList": [],
+											"fieldList": [
+												"childItems"
+											],
 											"storeSettings": {
 												"type": "AzureBlobFSReadSettings",
 												"enablePartitionDiscovery": false
