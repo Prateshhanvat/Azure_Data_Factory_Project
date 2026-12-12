@@ -89,8 +89,81 @@
 							}
 						},
 						{
+							"name": "Filter CSV File",
+							"type": "Filter",
+							"dependsOn": [
+								{
+									"activity": "Set variable1",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"items": {
+									"value": "@activity('Get Metadata Files').output.childItems",
+									"type": "Expression"
+								},
+								"condition": {
+									"value": "@contains(\n    item().name,\n    if(\n        empty(pipeline().parameters.CustomDate),\n        variables('CurrentTime'),\n        pipeline().parameters.CustomDate\n    )\n)",
+									"type": "Expression"
+								}
+							}
+						},
+						{
+							"name": "Get Metadata File Size",
+							"type": "GetMetadata",
+							"state": "Inactive",
+							"onInactiveMarkAs": "Succeeded",
+							"dependsOn": [
+								{
+									"activity": "Filter CSV File",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"dataset": {
+									"referenceName": "filesizedataset",
+									"type": "DatasetReference",
+									"parameters": {
+										"filename": {
+											"value": "@item().name",
+											"type": "Expression"
+										},
+										"foldername": {
+											"value": "@activity('Get Metadata Files').output.itemName",
+											"type": "Expression"
+										}
+									}
+								},
+								"fieldList": [
+									"size"
+								],
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"enablePartitionDiscovery": false
+								},
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings"
+								}
+							}
+						},
+						{
 							"name": "If Condition for file check",
 							"type": "IfCondition",
+							"state": "Inactive",
+							"onInactiveMarkAs": "Succeeded",
 							"dependsOn": [
 								{
 									"activity": "Get Metadata File Size",
@@ -178,8 +251,8 @@
 							}
 						},
 						{
-							"name": "Get Metadata File Size",
-							"type": "GetMetadata",
+							"name": "Set variable1",
+							"type": "SetVariable",
 							"dependsOn": [
 								{
 									"activity": "Get Metadata Files",
@@ -189,34 +262,15 @@
 								}
 							],
 							"policy": {
-								"timeout": "0.12:00:00",
-								"retry": 0,
-								"retryIntervalInSeconds": 30,
 								"secureOutput": false,
 								"secureInput": false
 							},
 							"userProperties": [],
 							"typeProperties": {
-								"dataset": {
-									"referenceName": "filesizedataset",
-									"type": "DatasetReference",
-									"parameters": {
-										"filename": "@activity('Get Metadata Files').output.childItems[0].name",
-										"foldername": {
-											"value": "@activity('Get Metadata Files').output.itemName",
-											"type": "Expression"
-										}
-									}
-								},
-								"fieldList": [
-									"size"
-								],
-								"storeSettings": {
-									"type": "AzureBlobFSReadSettings",
-									"enablePartitionDiscovery": false
-								},
-								"formatSettings": {
-									"type": "DelimitedTextReadSettings"
+								"variableName": "CurrentTime",
+								"value": {
+									"value": "@formatDateTime(utcNow(),'yyyyMMdd')",
+									"type": "Expression"
 								}
 							}
 						}
@@ -224,6 +278,11 @@
 				}
 			}
 		],
+		"parameters": {
+			"CustomDate": {
+				"type": "string"
+			}
+		},
 		"variables": {
 			"FolderName": {
 				"type": "String"
@@ -235,6 +294,9 @@
 				"type": "String"
 			},
 			"PipelineName": {
+				"type": "String"
+			},
+			"CurrentTime": {
 				"type": "String"
 			}
 		},
