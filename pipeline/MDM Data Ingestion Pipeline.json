@@ -68,12 +68,15 @@
 									"referenceName": "MDMcsvfolder_Updated",
 									"type": "DatasetReference",
 									"parameters": {
-										"filename": "@item().name"
+										"foldername": "@item().name"
 									}
 								},
 								"fieldList": [
 									"childItems",
-									"exists"
+									"exists",
+									"itemName",
+									"itemType",
+									"childItems"
 								],
 								"storeSettings": {
 									"type": "AzureBlobFSReadSettings",
@@ -106,7 +109,14 @@
 									{
 										"name": "Copy csv file",
 										"type": "Copy",
-										"dependsOn": [],
+										"dependsOn": [
+											{
+												"activity": "Get Metadata File Size",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
 										"policy": {
 											"timeout": "0.12:00:00",
 											"retry": 0,
@@ -168,6 +178,37 @@
 												}
 											}
 										]
+									},
+									{
+										"name": "Get Metadata File Size",
+										"type": "GetMetadata",
+										"dependsOn": [],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"dataset": {
+												"referenceName": "filesizedataset",
+												"type": "DatasetReference",
+												"parameters": {
+													"filename": "@activity('Get Metadata Files').output.childItems[0].name",
+													"foldername": "@item().name"
+												}
+											},
+											"fieldList": [],
+											"storeSettings": {
+												"type": "AzureBlobFSReadSettings",
+												"enablePartitionDiscovery": false
+											},
+											"formatSettings": {
+												"type": "DelimitedTextReadSettings"
+											}
+										}
 									}
 								]
 							}
