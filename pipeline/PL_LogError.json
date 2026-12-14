@@ -1,0 +1,32 @@
+{
+	"name": "PL_LogError",
+	"properties": {
+		"parameters": {
+			"p_PipelineName": {
+				"type": "string"
+			},
+			"p_RunId": {
+				"type": "string"
+			},
+			"p_FolderName": {
+				"type": "string"
+			},
+			"p_FileName": {
+				"type": "string"
+			},
+			"p_ActivityName": {
+				"type": "string"
+			},
+			"p_ErrorMessage": {
+				"type": "string"
+			},
+			"p_ErrorType": {
+				"type": "string"
+			},
+			"p_ProcessDate": {
+				"type": "string"
+			}
+		},
+		"annotations": []
+	}
+}
