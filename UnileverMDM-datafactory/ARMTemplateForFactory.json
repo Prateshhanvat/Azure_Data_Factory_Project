@@ -313,11 +313,85 @@
 											"referenceName": "MDMcsvfolder_Updated",
 											"type": "DatasetReference",
 											"parameters": {
-												"filename": "@item().name"
+												"foldername": "@item().name"
 											}
 										},
 										"fieldList": [
+											"childItems",
+											"exists",
+											"itemName",
+											"itemType",
 											"childItems"
+										],
+										"storeSettings": {
+											"type": "AzureBlobFSReadSettings",
+											"recursive": true,
+											"enablePartitionDiscovery": false
+										},
+										"formatSettings": {
+											"type": "DelimitedTextReadSettings"
+										}
+									}
+								},
+								{
+									"name": "Filter CSV File",
+									"type": "Filter",
+									"dependsOn": [
+										{
+											"activity": "Set CurrentDate variable",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"items": {
+											"value": "@activity('Get Metadata Files').output.childItems",
+											"type": "Expression"
+										},
+										"condition": {
+											"value": "@contains(\n    item().name,\n    if(\n        empty(pipeline().parameters.CustomDate),\n        variables('CurrentDate'),\n        pipeline().parameters.CustomDate\n    )\n)",
+											"type": "Expression"
+										}
+									}
+								},
+								{
+									"name": "Get Metadata File Size",
+									"type": "GetMetadata",
+									"dependsOn": [
+										{
+											"activity": "Filter CSV File",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"dataset": {
+											"referenceName": "filesizedataset",
+											"type": "DatasetReference",
+											"parameters": {
+												"filename": {
+													"value": "@activity('Filter CSV File').output.Value[0].name",
+													"type": "Expression"
+												},
+												"foldername": {
+													"value": "@activity('Get Metadata Files').output.itemName",
+													"type": "Expression"
+												}
+											}
+										},
+										"fieldList": [
+											"size"
 										],
 										"storeSettings": {
 											"type": "AzureBlobFSReadSettings",
@@ -334,7 +408,7 @@
 									"type": "IfCondition",
 									"dependsOn": [
 										{
-											"activity": "Get Metadata Files",
+											"activity": "Get Metadata File Size",
 											"dependencyConditions": [
 												"Succeeded"
 											]
@@ -343,7 +417,7 @@
 									"userProperties": [],
 									"typeProperties": {
 										"expression": {
-											"value": "@greater(length(activity('Get Metadata Files').output.childItems),0)",
+											"value": "@and(\n    and(\n        greater(length(activity('Filter CSV File').output.Value),0),\n        equals(activity('Filter CSV File').output.Value[0].type,'File')\n    ),\n    greater(activity('Get Metadata File Size').output.size,0)\n)",
 											"type": "Expression"
 										},
 										"ifTrueActivities": [
@@ -387,7 +461,7 @@
 														"type": "TabularTranslator",
 														"typeConversion": true,
 														"typeConversionSettings": {
-															"allowDataTruncation": true,
+															"allowDataTruncation": false,
 															"treatBooleanAsNumber": false
 														}
 													}
@@ -397,7 +471,10 @@
 														"referenceName": "lannding_csv_file_Updated",
 														"type": "DatasetReference",
 														"parameters": {
-															"filepath": "@activity('Get Metadata Files').output.childItems[0].name",
+															"filepath": {
+																"value": "@activity('Filter CSV File').output.Value[0].name",
+																"type": "Expression"
+															},
 															"folderpath": "@item().name"
 														}
 													}
@@ -407,13 +484,40 @@
 														"referenceName": "bronze_csv_file_Updated",
 														"type": "DatasetReference",
 														"parameters": {
-															"filepath": "@activity('Get Metadata Files').output.childItems[0].name",
+															"filepath": {
+																"value": "@activity('Filter CSV File').output.Value[0].name",
+																"type": "Expression"
+															},
 															"folderpath": "@item().name"
 														}
 													}
 												]
 											}
 										]
+									}
+								},
+								{
+									"name": "Set CurrentDate variable",
+									"type": "SetVariable",
+									"dependsOn": [
+										{
+											"activity": "Get Metadata Files",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "CurrentDate",
+										"value": {
+											"value": "@formatDateTime(utcNow(),'yyyyMMdd')",
+											"type": "Expression"
+										}
 									}
 								}
 							]
@@ -422,6 +526,11 @@
 				],
 				"policy": {
 					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"CustomDate": {
+						"type": "string"
+					}
 				},
 				"variables": {
 					"FolderName": {
@@ -435,6 +544,9 @@
 					},
 					"PipelineName": {
 						"type": "String"
+					},
+					"CurrentDate": {
+						"type": "String"
 					}
 				},
 				"annotations": [],
@@ -443,9 +555,68 @@
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/datasets/MDM_RawData_Updated')]",
 				"[concat(variables('factoryId'), '/datasets/MDMcsvfolder_Updated')]",
+				"[concat(variables('factoryId'), '/datasets/filesizedataset')]",
 				"[concat(variables('factoryId'), '/datasets/lannding_csv_file_Updated')]",
 				"[concat(variables('factoryId'), '/datasets/bronze_csv_file_Updated')]"
 			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/PL_LogError')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Copy data1",
+						"type": "Copy",
+						"state": "Inactive",
+						"onInactiveMarkAs": "Succeeded",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"enableStaging": false
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"p_PipelineName": {
+						"type": "string"
+					},
+					"p_RunId": {
+						"type": "string"
+					},
+					"p_FolderName": {
+						"type": "string"
+					},
+					"p_FileName": {
+						"type": "string"
+					},
+					"p_ActivityName": {
+						"type": "string"
+					},
+					"p_ErrorMessage": {
+						"type": "string"
+					},
+					"p_ErrorType": {
+						"type": "string"
+					},
+					"p_ProcessDate": {
+						"type": "string"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": []
 		},
 		{
 			"name": "[concat(parameters('factoryName'), '/PL_Silver')]",
@@ -953,33 +1124,6 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/MDM_RawData')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "AzureDataLakeStoragePratesh",
-					"type": "LinkedServiceReference"
-				},
-				"annotations": [],
-				"type": "DelimitedText",
-				"typeProperties": {
-					"location": {
-						"type": "AzureBlobFSLocation",
-						"fileSystem": "raw-landing-data"
-					},
-					"columnDelimiter": ",",
-					"escapeChar": "\\",
-					"firstRowAsHeader": true,
-					"quoteChar": "\""
-				},
-				"schema": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStoragePratesh')]"
-			]
-		},
-		{
 			"name": "[concat(parameters('factoryName'), '/MDM_RawData_Updated')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -1052,7 +1196,7 @@
 					"type": "LinkedServiceReference"
 				},
 				"parameters": {
-					"filename": {
+					"foldername": {
 						"type": "string"
 					}
 				},
@@ -1062,7 +1206,7 @@
 					"location": {
 						"type": "AzureBlobFSLocation",
 						"folderPath": {
-							"value": "@dataset().filename",
+							"value": "@dataset().foldername",
 							"type": "Expression"
 						},
 						"fileSystem": "raw-landing-data"
@@ -1146,6 +1290,49 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStorageLinkedService')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/filesizedataset')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "AzureDataLakeStoragePratesh",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"filename": {
+						"type": "string"
+					},
+					"foldername": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().filename",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@dataset().foldername",
+							"type": "Expression"
+						},
+						"fileSystem": "raw-landing-data"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStoragePratesh')]"
 			]
 		},
 		{
