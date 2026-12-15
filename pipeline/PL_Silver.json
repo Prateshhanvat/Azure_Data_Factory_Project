@@ -80,6 +80,10 @@
 									"RunId": {
 										"value": "@pipeline().RunId",
 										"type": "Expression"
+									},
+									"FolderName": {
+										"value": "@item().name",
+										"type": "Expression"
 									}
 								}
 							},
