@@ -15,10 +15,6 @@
 			"type": "secureString",
 			"metadata": "Secure string for 'accountKey' of 'AzureDataLakeStoragePratesh'"
 		},
-		"NB_BronzeToSilver_accessToken": {
-			"type": "secureString",
-			"metadata": "Secure string for 'accessToken' of 'NB_BronzeToSilver'"
-		},
 		"AzureDataLakeStorageLinkedService_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://azuredeprateshstorage.dfs.core.windows.net/"
@@ -27,13 +23,13 @@
 			"type": "string",
 			"defaultValue": "https://azuredeprateshstorage.dfs.core.windows.net/"
 		},
+		"DatabrickPrateshAzureKeyVault_properties_typeProperties_baseUrl": {
+			"type": "string",
+			"defaultValue": "https://DatabricksAccessToken.vault.azure.net/"
+		},
 		"LS_REST_API_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://www.searchapi.io/api/v1"
-		},
-		"NB_BronzeToSilver_properties_typeProperties_existingClusterId": {
-			"type": "string",
-			"defaultValue": "0808-134529-gjvc6gf6"
 		},
 		"containerUri": {
 			"type": "string",
@@ -68,20 +64,17 @@
 					"AzureDataLakeStoragePratesh_accountKey": {
 						"value": "[parameters('AzureDataLakeStoragePratesh_accountKey')]"
 					},
-					"NB_BronzeToSilver_accessToken": {
-						"value": "[parameters('NB_BronzeToSilver_accessToken')]"
-					},
 					"AzureDataLakeStorageLinkedService_properties_typeProperties_url": {
 						"value": "[parameters('AzureDataLakeStorageLinkedService_properties_typeProperties_url')]"
 					},
 					"AzureDataLakeStoragePratesh_properties_typeProperties_url": {
 						"value": "[parameters('AzureDataLakeStoragePratesh_properties_typeProperties_url')]"
 					},
+					"DatabrickPrateshAzureKeyVault_properties_typeProperties_baseUrl": {
+						"value": "[parameters('DatabrickPrateshAzureKeyVault_properties_typeProperties_baseUrl')]"
+					},
 					"LS_REST_API_properties_typeProperties_url": {
 						"value": "[parameters('LS_REST_API_properties_typeProperties_url')]"
-					},
-					"NB_BronzeToSilver_properties_typeProperties_existingClusterId": {
-						"value": "[parameters('NB_BronzeToSilver_properties_typeProperties_existingClusterId')]"
 					}
 				}
 			},

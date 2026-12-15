@@ -15,10 +15,6 @@
 			"type": "secureString",
 			"metadata": "Secure string for 'accountKey' of 'AzureDataLakeStoragePratesh'"
 		},
-		"NB_BronzeToSilver_accessToken": {
-			"type": "secureString",
-			"metadata": "Secure string for 'accessToken' of 'NB_BronzeToSilver'"
-		},
 		"AzureDataLakeStorageLinkedService_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://azuredeprateshstorage.dfs.core.windows.net/"
@@ -27,13 +23,13 @@
 			"type": "string",
 			"defaultValue": "https://azuredeprateshstorage.dfs.core.windows.net/"
 		},
+		"DatabrickPrateshAzureKeyVault_properties_typeProperties_baseUrl": {
+			"type": "string",
+			"defaultValue": "https://DatabricksAccessToken.vault.azure.net/"
+		},
 		"LS_REST_API_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://www.searchapi.io/api/v1"
-		},
-		"NB_BronzeToSilver_properties_typeProperties_existingClusterId": {
-			"type": "string",
-			"defaultValue": "0808-134529-gjvc6gf6"
 		}
 	},
 	"variables": {
@@ -625,7 +621,7 @@
 			"properties": {
 				"activities": [
 					{
-						"name": "Get Metadata of folder",
+						"name": "Get Metadata of folder from bronze",
 						"type": "GetMetadata",
 						"dependsOn": [],
 						"policy": {
@@ -660,7 +656,7 @@
 						"type": "ForEach",
 						"dependsOn": [
 							{
-								"activity": "Get Metadata of folder",
+								"activity": "Get Metadata of folder from bronze",
 								"dependencyConditions": [
 									"Succeeded"
 								]
@@ -669,7 +665,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@activity('Get Metadata of folder').output.childItems",
+								"value": "@activity('Get Metadata of folder from bronze').output.childItems",
 								"type": "Expression"
 							},
 							"isSequential": true,
@@ -677,7 +673,14 @@
 								{
 									"name": "NB_BronzeToSilver",
 									"type": "DatabricksNotebook",
-									"dependsOn": [],
+									"dependsOn": [
+										{
+											"activity": "Filter CSV File",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
 									"policy": {
 										"timeout": "0.12:00:00",
 										"retry": 0,
@@ -687,14 +690,18 @@
 									},
 									"userProperties": [],
 									"typeProperties": {
-										"notebookPath": "/Workspace/Users/leecrysty@gmail.com/NB_BronzeToSilver",
+										"notebookPath": "/Users/prateshhanvat@gmail.com/NB_Bronze _to_Silver",
 										"baseParameters": {
-											"FolderName": {
-												"value": "@item().name",
+											"FileName": {
+												"value": "@activity('Filter CSV File').output.Value[0].name",
 												"type": "Expression"
 											},
 											"RunId": {
 												"value": "@pipeline().RunId",
+												"type": "Expression"
+											},
+											"FolderName": {
+												"value": "@item().name",
 												"type": "Expression"
 											}
 										}
@@ -705,16 +712,32 @@
 									}
 								},
 								{
-									"name": "Delete file from bronze",
-									"type": "Delete",
+									"name": "Filter CSV File",
+									"type": "Filter",
 									"dependsOn": [
 										{
-											"activity": "Get Metadata Files",
+											"activity": "Get Metadata Files from bronze",
 											"dependencyConditions": [
 												"Succeeded"
 											]
 										}
 									],
+									"userProperties": [],
+									"typeProperties": {
+										"items": {
+											"value": "@activity('Get Metadata Files from bronze').output.childItems",
+											"type": "Expression"
+										},
+										"condition": {
+											"value": "@contains(\n    item().name,\n    if(\n        empty(pipeline().parameters.CustomDate),\n        formatDateTime(utcNow(),'yyyyMMdd'),\n        pipeline().parameters.CustomDate\n    )\n)",
+											"type": "Expression"
+										}
+									}
+								},
+								{
+									"name": "Get Metadata Files from bronze",
+									"type": "GetMetadata",
+									"dependsOn": [],
 									"policy": {
 										"timeout": "0.12:00:00",
 										"retry": 0,
@@ -725,62 +748,20 @@
 									"userProperties": [],
 									"typeProperties": {
 										"dataset": {
-											"referenceName": "MDMBronzeDataDelete",
+											"referenceName": "MDMcsvfolder_Updated_bronze",
 											"type": "DatasetReference",
 											"parameters": {
-												"filepath": {
-													"value": "@activity('Get Metadata Files').output.childItems[0].name",
-													"type": "Expression"
-												},
-												"folderpath": {
+												"foldername": {
 													"value": "@item().name",
 													"type": "Expression"
 												}
 											}
 										},
-										"logStorageSettings": {
-											"linkedServiceName": {
-												"referenceName": "AzureDataLakeStorageLinkedService",
-												"type": "LinkedServiceReference"
-											},
-											"path": "logs/bronzetosilver"
-										},
-										"enableLogging": true,
-										"storeSettings": {
-											"type": "AzureBlobFSReadSettings",
-											"recursive": true,
-											"enablePartitionDiscovery": false
-										}
-									}
-								},
-								{
-									"name": "Get Metadata Files",
-									"type": "GetMetadata",
-									"dependsOn": [
-										{
-											"activity": "NB_BronzeToSilver",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 0,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"dataset": {
-											"referenceName": "MDMcsvfilebronze",
-											"type": "DatasetReference",
-											"parameters": {
-												"folderpath": "@item().name"
-											}
-										},
 										"fieldList": [
+											"childItems",
+											"exists",
+											"itemName",
+											"itemType",
 											"childItems"
 										],
 										"storeSettings": {
@@ -800,15 +781,19 @@
 				"policy": {
 					"elapsedTimeMetric": {}
 				},
+				"parameters": {
+					"CustomDate": {
+						"type": "string",
+						"defaultValue": "20261212"
+					}
+				},
 				"annotations": [],
 				"lastPublishTime": "2026-08-10T17:37:51Z"
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/datasets/bronze_csv_file_databricks')]",
 				"[concat(variables('factoryId'), '/linkedServices/NB_BronzeToSilver')]",
-				"[concat(variables('factoryId'), '/datasets/MDMBronzeDataDelete')]",
-				"[concat(variables('factoryId'), '/datasets/MDMcsvfilebronze')]",
-				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStorageLinkedService')]"
+				"[concat(variables('factoryId'), '/datasets/MDMcsvfolder_Updated_bronze')]"
 			]
 		},
 		{
@@ -1223,6 +1208,42 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/MDMcsvfolder_Updated_bronze')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "AzureDataLakeStoragePratesh",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"foldername": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().foldername",
+							"type": "Expression"
+						},
+						"fileSystem": "bronze-landing-data"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStoragePratesh')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/bronze_csv_file_Updated')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -1271,7 +1292,7 @@
 			"apiVersion": "2018-06-01",
 			"properties": {
 				"linkedServiceName": {
-					"referenceName": "AzureDataLakeStorageLinkedService",
+					"referenceName": "AzureDataLakeStoragePratesh",
 					"type": "LinkedServiceReference"
 				},
 				"annotations": [],
@@ -1289,7 +1310,7 @@
 				"schema": []
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStorageLinkedService')]"
+				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStoragePratesh')]"
 			]
 		},
 		{
@@ -1413,6 +1434,19 @@
 			"dependsOn": []
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/DatabrickPrateshAzureKeyVault')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureKeyVault",
+				"typeProperties": {
+					"baseUrl": "[parameters('DatabrickPrateshAzureKeyVault_properties_typeProperties_baseUrl')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/LS_REST_API')]",
 			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
@@ -1435,15 +1469,29 @@
 				"annotations": [],
 				"type": "AzureDatabricks",
 				"typeProperties": {
-					"domain": "https://adb-7405610044619717.17.azuredatabricks.net",
+					"domain": "https://adb-7405615010913887.7.azuredatabricks.net",
 					"accessToken": {
-						"type": "SecureString",
-						"value": "[parameters('NB_BronzeToSilver_accessToken')]"
+						"type": "AzureKeyVaultSecret",
+						"store": {
+							"referenceName": "DatabrickPrateshAzureKeyVault",
+							"type": "LinkedServiceReference"
+						},
+						"secretName": "Databricks-ADF-AccessToken",
+						"secretVersion": "9e8e301739f0499d9800a42550fadbe3"
 					},
-					"existingClusterId": "[parameters('NB_BronzeToSilver_properties_typeProperties_existingClusterId')]"
+					"newClusterNodeType": "Standard_D2ads_v6",
+					"newClusterNumOfWorker": "1",
+					"newClusterSparkEnvVars": {
+						"PYSPARK_PYTHON": "/databricks/python3/bin/python3"
+					},
+					"newClusterVersion": "17.3.x-cpu-ml-photon-scala2.13",
+					"clusterOption": "Fixed",
+					"newClusterInitScripts": []
 				}
 			},
-			"dependsOn": []
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/DatabrickPrateshAzureKeyVault')]"
+			]
 		},
 		{
 			"name": "[concat(parameters('factoryName'), '/PipelineRun')]",

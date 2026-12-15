@@ -15,10 +15,6 @@
 			"type": "secureString",
 			"metadata": "Secure string for 'accountKey' of 'AzureDataLakeStoragePratesh'"
 		},
-		"NB_BronzeToSilver_accessToken": {
-			"type": "secureString",
-			"metadata": "Secure string for 'accessToken' of 'NB_BronzeToSilver'"
-		},
 		"AzureDataLakeStorageLinkedService_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://azuredeprateshstorage.dfs.core.windows.net/"
@@ -27,13 +23,13 @@
 			"type": "string",
 			"defaultValue": "https://azuredeprateshstorage.dfs.core.windows.net/"
 		},
+		"DatabrickPrateshAzureKeyVault_properties_typeProperties_baseUrl": {
+			"type": "string",
+			"defaultValue": "https://DatabricksAccessToken.vault.azure.net/"
+		},
 		"LS_REST_API_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://www.searchapi.io/api/v1"
-		},
-		"NB_BronzeToSilver_properties_typeProperties_existingClusterId": {
-			"type": "string",
-			"defaultValue": "0808-134529-gjvc6gf6"
 		}
 	},
 	"variables": {
@@ -133,6 +129,19 @@
 			"dependsOn": []
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/DatabrickPrateshAzureKeyVault')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureKeyVault",
+				"typeProperties": {
+					"baseUrl": "[parameters('DatabrickPrateshAzureKeyVault_properties_typeProperties_baseUrl')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/LS_REST_API')]",
 			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
@@ -143,24 +152,6 @@
 					"url": "[parameters('LS_REST_API_properties_typeProperties_url')]",
 					"enableServerCertificateValidation": true,
 					"authenticationType": "Anonymous"
-				}
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/NB_BronzeToSilver')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"type": "AzureDatabricks",
-				"typeProperties": {
-					"domain": "https://adb-7405610044619717.17.azuredatabricks.net",
-					"accessToken": {
-						"type": "SecureString",
-						"value": "[parameters('NB_BronzeToSilver_accessToken')]"
-					},
-					"existingClusterId": "[parameters('NB_BronzeToSilver_properties_typeProperties_existingClusterId')]"
 				}
 			},
 			"dependsOn": []
@@ -432,6 +423,42 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/MDMcsvfolder_Updated_bronze')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "AzureDataLakeStoragePratesh",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"foldername": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().foldername",
+							"type": "Expression"
+						},
+						"fileSystem": "bronze-landing-data"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStoragePratesh')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/bronze_csv_file_Updated')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -480,7 +507,7 @@
 			"apiVersion": "2018-06-01",
 			"properties": {
 				"linkedServiceName": {
-					"referenceName": "AzureDataLakeStorageLinkedService",
+					"referenceName": "AzureDataLakeStoragePratesh",
 					"type": "LinkedServiceReference"
 				},
 				"annotations": [],
@@ -498,7 +525,7 @@
 				"schema": []
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStorageLinkedService')]"
+				"[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStoragePratesh')]"
 			]
 		},
 		{
@@ -588,476 +615,35 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/CopyDataFromRESTAPI')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
+			"name": "[concat(parameters('factoryName'), '/NB_BronzeToSilver')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
 			"properties": {
-				"activities": [
-					{
-						"name": "Copy data from REST API",
-						"type": "Copy",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "RestSource",
-								"httpRequestTimeout": "00:01:40",
-								"requestInterval": "00.00:00:00.010",
-								"requestMethod": "GET",
-								"paginationRules": {
-									"supportRFC5988": "true"
-								}
-							},
-							"sink": {
-								"type": "JsonSink",
-								"storeSettings": {
-									"type": "AzureBlobFSWriteSettings"
-								},
-								"formatSettings": {
-									"type": "JsonWriteSettings"
-								}
-							},
-							"enableStaging": false,
-							"translator": {
-								"type": "TabularTranslator",
-								"mappings": [
-									{
-										"source": {
-											"path": "$['organic_results'][0]['position']"
-										},
-										"sink": {
-											"name": "position",
-											"type": "Int16"
-										}
-									},
-									{
-										"source": {
-											"path": "$['organic_results'][0]['title']"
-										},
-										"sink": {
-											"name": "title",
-											"type": "String"
-										}
-									},
-									{
-										"source": {
-											"path": "$['organic_results'][0]['link']"
-										},
-										"sink": {
-											"name": "link",
-											"type": "String"
-										}
-									},
-									{
-										"source": {
-											"path": "$['organic_results'][0]['source']"
-										},
-										"sink": {
-											"name": "source",
-											"type": "String"
-										}
-									},
-									{
-										"source": {
-											"path": "$['organic_results'][0]['date']"
-										},
-										"sink": {
-											"name": "date",
-											"type": "String"
-										}
-									},
-									{
-										"source": {
-											"path": "$['organic_results'][0]['iso_date']"
-										},
-										"sink": {
-											"name": "iso_date",
-											"type": "DateTime"
-										}
-									},
-									{
-										"source": {
-											"path": "$['organic_results'][0]['snippet']"
-										},
-										"sink": {
-											"name": "snippet",
-											"type": "String"
-										}
-									},
-									{
-										"source": {
-											"path": "$['organic_results'][0]['favicon']"
-										},
-										"sink": {
-											"name": "favicon",
-											"type": "String"
-										}
-									},
-									{
-										"source": {
-											"path": "$['organic_results'][0]['thumbnail']"
-										},
-										"sink": {
-											"name": "thumbnail",
-											"type": "String"
-										}
-									}
-								],
-								"collectionReference": "$['organic_results']"
-							}
-						},
-						"inputs": [
-							{
-								"referenceName": "DS_REST_API",
-								"type": "DatasetReference",
-								"parameters": {}
-							}
-						],
-						"outputs": [
-							{
-								"referenceName": "DS_Storage",
-								"type": "DatasetReference",
-								"parameters": {}
-							}
-						]
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
 				"annotations": [],
-				"lastPublishTime": "2026-08-02T09:09:31Z"
+				"type": "AzureDatabricks",
+				"typeProperties": {
+					"domain": "https://adb-7405615010913887.7.azuredatabricks.net",
+					"accessToken": {
+						"type": "AzureKeyVaultSecret",
+						"store": {
+							"referenceName": "DatabrickPrateshAzureKeyVault",
+							"type": "LinkedServiceReference"
+						},
+						"secretName": "Databricks-ADF-AccessToken",
+						"secretVersion": "9e8e301739f0499d9800a42550fadbe3"
+					},
+					"newClusterNodeType": "Standard_D2ads_v6",
+					"newClusterNumOfWorker": "1",
+					"newClusterSparkEnvVars": {
+						"PYSPARK_PYTHON": "/databricks/python3/bin/python3"
+					},
+					"newClusterVersion": "17.3.x-cpu-ml-photon-scala2.13",
+					"clusterOption": "Fixed",
+					"newClusterInitScripts": []
+				}
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/DS_REST_API')]",
-				"[concat(variables('factoryId'), '/datasets/DS_Storage')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/MDM Data Ingestion Pipeline')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Get Metadata",
-						"type": "GetMetadata",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"dataset": {
-								"referenceName": "MDM_RawData_Updated",
-								"type": "DatasetReference",
-								"parameters": {}
-							},
-							"fieldList": [
-								"childItems"
-							],
-							"storeSettings": {
-								"type": "AzureBlobFSReadSettings",
-								"recursive": true,
-								"enablePartitionDiscovery": false
-							},
-							"formatSettings": {
-								"type": "DelimitedTextReadSettings"
-							}
-						}
-					},
-					{
-						"name": "ForEach MDM File",
-						"type": "ForEach",
-						"dependsOn": [
-							{
-								"activity": "Get Metadata",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@activity('Get Metadata').output.childItems",
-								"type": "Expression"
-							},
-							"isSequential": true,
-							"activities": [
-								{
-									"name": "Get Metadata Files",
-									"type": "GetMetadata",
-									"dependsOn": [],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 0,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"dataset": {
-											"referenceName": "MDMcsvfolder_Updated",
-											"type": "DatasetReference",
-											"parameters": {
-												"foldername": "@item().name"
-											}
-										},
-										"fieldList": [
-											"childItems",
-											"exists",
-											"itemName",
-											"itemType",
-											"childItems"
-										],
-										"storeSettings": {
-											"type": "AzureBlobFSReadSettings",
-											"recursive": true,
-											"enablePartitionDiscovery": false
-										},
-										"formatSettings": {
-											"type": "DelimitedTextReadSettings"
-										}
-									}
-								},
-								{
-									"name": "Filter CSV File",
-									"type": "Filter",
-									"dependsOn": [
-										{
-											"activity": "Set CurrentDate variable",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"userProperties": [],
-									"typeProperties": {
-										"items": {
-											"value": "@activity('Get Metadata Files').output.childItems",
-											"type": "Expression"
-										},
-										"condition": {
-											"value": "@contains(\n    item().name,\n    if(\n        empty(pipeline().parameters.CustomDate),\n        variables('CurrentDate'),\n        pipeline().parameters.CustomDate\n    )\n)",
-											"type": "Expression"
-										}
-									}
-								},
-								{
-									"name": "Get Metadata File Size",
-									"type": "GetMetadata",
-									"dependsOn": [
-										{
-											"activity": "Filter CSV File",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 0,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"dataset": {
-											"referenceName": "filesizedataset",
-											"type": "DatasetReference",
-											"parameters": {
-												"filename": {
-													"value": "@activity('Filter CSV File').output.Value[0].name",
-													"type": "Expression"
-												},
-												"foldername": {
-													"value": "@activity('Get Metadata Files').output.itemName",
-													"type": "Expression"
-												}
-											}
-										},
-										"fieldList": [
-											"size"
-										],
-										"storeSettings": {
-											"type": "AzureBlobFSReadSettings",
-											"recursive": true,
-											"enablePartitionDiscovery": false
-										},
-										"formatSettings": {
-											"type": "DelimitedTextReadSettings"
-										}
-									}
-								},
-								{
-									"name": "If Condition for file check",
-									"type": "IfCondition",
-									"dependsOn": [
-										{
-											"activity": "Get Metadata File Size",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"userProperties": [],
-									"typeProperties": {
-										"expression": {
-											"value": "@and(\n    and(\n        greater(length(activity('Filter CSV File').output.Value),0),\n        equals(activity('Filter CSV File').output.Value[0].type,'File')\n    ),\n    greater(activity('Get Metadata File Size').output.size,0)\n)",
-											"type": "Expression"
-										},
-										"ifTrueActivities": [
-											{
-												"name": "Copy csv file",
-												"type": "Copy",
-												"dependsOn": [],
-												"policy": {
-													"timeout": "0.12:00:00",
-													"retry": 0,
-													"retryIntervalInSeconds": 30,
-													"secureOutput": false,
-													"secureInput": false
-												},
-												"userProperties": [],
-												"typeProperties": {
-													"source": {
-														"type": "DelimitedTextSource",
-														"storeSettings": {
-															"type": "AzureBlobFSReadSettings",
-															"recursive": true,
-															"enablePartitionDiscovery": false
-														},
-														"formatSettings": {
-															"type": "DelimitedTextReadSettings"
-														}
-													},
-													"sink": {
-														"type": "DelimitedTextSink",
-														"storeSettings": {
-															"type": "AzureBlobFSWriteSettings"
-														},
-														"formatSettings": {
-															"type": "DelimitedTextWriteSettings",
-															"quoteAllText": true,
-															"fileExtension": ".csv"
-														}
-													},
-													"enableStaging": false,
-													"translator": {
-														"type": "TabularTranslator",
-														"typeConversion": true,
-														"typeConversionSettings": {
-															"allowDataTruncation": false,
-															"treatBooleanAsNumber": false
-														}
-													}
-												},
-												"inputs": [
-													{
-														"referenceName": "lannding_csv_file_Updated",
-														"type": "DatasetReference",
-														"parameters": {
-															"filepath": {
-																"value": "@activity('Filter CSV File').output.Value[0].name",
-																"type": "Expression"
-															},
-															"folderpath": "@item().name"
-														}
-													}
-												],
-												"outputs": [
-													{
-														"referenceName": "bronze_csv_file_Updated",
-														"type": "DatasetReference",
-														"parameters": {
-															"filepath": {
-																"value": "@activity('Filter CSV File').output.Value[0].name",
-																"type": "Expression"
-															},
-															"folderpath": "@item().name"
-														}
-													}
-												]
-											}
-										]
-									}
-								},
-								{
-									"name": "Set CurrentDate variable",
-									"type": "SetVariable",
-									"dependsOn": [
-										{
-											"activity": "Get Metadata Files",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"policy": {
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"variableName": "CurrentDate",
-										"value": {
-											"value": "@formatDateTime(utcNow(),'yyyyMMdd')",
-											"type": "Expression"
-										}
-									}
-								}
-							]
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"CustomDate": {
-						"type": "string"
-					}
-				},
-				"variables": {
-					"FolderName": {
-						"type": "String"
-					},
-					"FileName": {
-						"type": "String"
-					},
-					"ErrorMessage": {
-						"type": "String"
-					},
-					"PipelineName": {
-						"type": "String"
-					},
-					"CurrentDate": {
-						"type": "String"
-					}
-				},
-				"annotations": [],
-				"lastPublishTime": "2026-08-10T17:37:50Z"
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/MDM_RawData_Updated')]",
-				"[concat(variables('factoryId'), '/datasets/MDMcsvfolder_Updated')]",
-				"[concat(variables('factoryId'), '/datasets/filesizedataset')]",
-				"[concat(variables('factoryId'), '/datasets/lannding_csv_file_Updated')]",
-				"[concat(variables('factoryId'), '/datasets/bronze_csv_file_Updated')]"
+				"[concat(variables('factoryId'), '/linkedServices/DatabrickPrateshAzureKeyVault')]"
 			]
 		}
 	]
