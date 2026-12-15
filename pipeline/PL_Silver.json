@@ -71,10 +71,10 @@
 							},
 							"userProperties": [],
 							"typeProperties": {
-								"notebookPath": "/Workspace/Users/leecrysty@gmail.com/NB_BronzeToSilver",
+								"notebookPath": "/Users/prateshhanvat@gmail.com/NB_Bronze _to_Silver",
 								"baseParameters": {
 									"FolderName": {
-										"value": "@item().name",
+										"value": "@activity('Filter CSV File').output.Value[0].name",
 										"type": "Expression"
 									},
 									"RunId": {
