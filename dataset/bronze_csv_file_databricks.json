@@ -2,7 +2,7 @@
 	"name": "bronze_csv_file_databricks",
 	"properties": {
 		"linkedServiceName": {
-			"referenceName": "AzureDataLakeStorageLinkedService",
+			"referenceName": "AzureDataLakeStoragePratesh",
 			"type": "LinkedServiceReference"
 		},
 		"annotations": [],
