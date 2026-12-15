@@ -73,7 +73,7 @@
 							"typeProperties": {
 								"notebookPath": "/Users/prateshhanvat@gmail.com/NB_Bronze _to_Silver",
 								"baseParameters": {
-									"FolderName": {
+									"FileName": {
 										"value": "@activity('Filter CSV File').output.Value[0].name",
 										"type": "Expression"
 									},
