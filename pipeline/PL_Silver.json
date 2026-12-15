@@ -161,7 +161,8 @@
 		],
 		"parameters": {
 			"CustomDate": {
-				"type": "string"
+				"type": "string",
+				"defaultValue": "20261212"
 			}
 		},
 		"annotations": [],
