@@ -3,7 +3,7 @@
 	"properties": {
 		"activities": [
 			{
-				"name": "Get Metadata of folder",
+				"name": "Get Metadata of folder from bronze",
 				"type": "GetMetadata",
 				"dependsOn": [],
 				"policy": {
@@ -37,7 +37,7 @@
 				"type": "ForEach",
 				"dependsOn": [
 					{
-						"activity": "Get Metadata of folder",
+						"activity": "Get Metadata of folder from bronze",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -46,7 +46,7 @@
 				"userProperties": [],
 				"typeProperties": {
 					"items": {
-						"value": "@activity('Get Metadata of folder').output.childItems",
+						"value": "@activity('Get Metadata of folder from bronze').output.childItems",
 						"type": "Expression"
 					},
 					"isSequential": true,
@@ -54,7 +54,14 @@
 						{
 							"name": "NB_BronzeToSilver",
 							"type": "DatabricksNotebook",
-							"dependsOn": [],
+							"dependsOn": [
+								{
+									"activity": "Filter CSV File",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
 							"policy": {
 								"timeout": "0.12:00:00",
 								"retry": 0,
@@ -82,65 +89,32 @@
 							}
 						},
 						{
-							"name": "Delete file from bronze",
-							"type": "Delete",
+							"name": "Filter CSV File",
+							"type": "Filter",
 							"dependsOn": [
 								{
-									"activity": "Get Metadata Files",
+									"activity": "Get Metadata Files from bronze",
 									"dependencyConditions": [
 										"Succeeded"
 									]
 								}
 							],
-							"policy": {
-								"timeout": "0.12:00:00",
-								"retry": 0,
-								"retryIntervalInSeconds": 30,
-								"secureOutput": false,
-								"secureInput": false
-							},
 							"userProperties": [],
 							"typeProperties": {
-								"dataset": {
-									"referenceName": "MDMBronzeDataDelete",
-									"type": "DatasetReference",
-									"parameters": {
-										"filepath": {
-											"value": "@activity('Get Metadata Files').output.childItems[0].name",
-											"type": "Expression"
-										},
-										"folderpath": {
-											"value": "@item().name",
-											"type": "Expression"
-										}
-									}
+								"items": {
+									"value": "@activity('Get Metadata Files from bronze').output.childItems",
+									"type": "Expression"
 								},
-								"logStorageSettings": {
-									"linkedServiceName": {
-										"referenceName": "AzureDataLakeStorageLinkedService",
-										"type": "LinkedServiceReference"
-									},
-									"path": "logs/bronzetosilver"
-								},
-								"enableLogging": true,
-								"storeSettings": {
-									"type": "AzureBlobFSReadSettings",
-									"recursive": true,
-									"enablePartitionDiscovery": false
+								"condition": {
+									"value": "@contains(\n    item().name,\n    if(\n        empty(pipeline().parameters.CustomDate),\n        formatDateTime(utcNow(),'yyyyMMdd'),\n        pipeline().parameters.CustomDate\n    )\n)",
+									"type": "Expression"
 								}
 							}
 						},
 						{
-							"name": "Get Metadata Files",
+							"name": "Get Metadata Files from bronze",
 							"type": "GetMetadata",
-							"dependsOn": [
-								{
-									"activity": "NB_BronzeToSilver",
-									"dependencyConditions": [
-										"Succeeded"
-									]
-								}
-							],
+							"dependsOn": [],
 							"policy": {
 								"timeout": "0.12:00:00",
 								"retry": 0,
@@ -151,13 +125,17 @@
 							"userProperties": [],
 							"typeProperties": {
 								"dataset": {
-									"referenceName": "MDMcsvfilebronze",
+									"referenceName": "MDMcsvfolder_Updated",
 									"type": "DatasetReference",
 									"parameters": {
-										"folderpath": "@item().name"
+										"foldername": "@item().name"
 									}
 								},
 								"fieldList": [
+									"childItems",
+									"exists",
+									"itemName",
+									"itemType",
 									"childItems"
 								],
 								"storeSettings": {
@@ -174,6 +152,11 @@
 				}
 			}
 		],
+		"parameters": {
+			"CustomDate": {
+				"type": "string"
+			}
+		},
 		"annotations": [],
 		"lastPublishTime": "2026-08-10T17:37:51Z"
 	},
