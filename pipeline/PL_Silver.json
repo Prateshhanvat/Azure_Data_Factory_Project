@@ -130,7 +130,13 @@
 							"typeProperties": {
 								"dataset": {
 									"referenceName": "MDMcsvfolder_Updated_bronze",
-									"type": "DatasetReference"
+									"type": "DatasetReference",
+									"parameters": {
+										"foldername": {
+											"value": "@item().name",
+											"type": "Expression"
+										}
+									}
 								},
 								"fieldList": [
 									"childItems",
