@@ -125,11 +125,8 @@
 							"userProperties": [],
 							"typeProperties": {
 								"dataset": {
-									"referenceName": "MDMcsvfolder_Updated",
-									"type": "DatasetReference",
-									"parameters": {
-										"foldername": "@item().name"
-									}
+									"referenceName": "MDMcsvfolder_Updated_bronze",
+									"type": "DatasetReference"
 								},
 								"fieldList": [
 									"childItems",
